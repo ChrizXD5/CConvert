@@ -19,6 +19,8 @@ public:
     static const int IMAGE = 2;
     static const int UNKNOWN = 3;
 
+    static const std::array<Format, 29> Formats;
+
     // default constructor
     Format();
 
@@ -28,16 +30,17 @@ public:
     // filename to format constructor
     Format(const std::string& filename);
 
+    // getter functions
     int getType() const { return type; }
     std::string getExtension() const { return mainExtension; }
 
+    // operator overloading
     bool operator==(const std::string& rhs);
 
 private:
     std::string mainExtension;
     std::string otherExtension;
     int type;
-    static const std::array<Format, 29> Formats;
 };
 
 #endif
