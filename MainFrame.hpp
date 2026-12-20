@@ -3,6 +3,7 @@
 
 #include <wx/wx.h>
 #include <queue>
+#include "File.hpp"
 
 class MainFrame : public wxFrame {
 
@@ -12,7 +13,9 @@ public:
 private:
     void OnOpenFile(wxCommandEvent& event);
     void OnConvert(wxCommandEvent& event);
-
+    void OnFormatChoice(wxCommandEvent& event);
+    std::queue<File> filesToProcess;
+    Format newFormat;
 };
 
 #endif
