@@ -14,8 +14,11 @@ private:
     void OnOpenFile(wxCommandEvent& event);
     void OnConvert(wxCommandEvent& event);
     void OnFormatChoice(wxCommandEvent& event);
+
     std::queue<File> filesToProcess;
     Format newFormat;
+    wxButton* openFileButton;
+    wxButton* convertButton;
 };
 
 #endif
