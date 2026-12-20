@@ -18,7 +18,7 @@ namespace Converter {
     bool isInstalled();
 
     // converts a file given proper file path to outputFormat
-    bool convertFile(const File& input, const Format& outputFormat);
+    bool convert(const File& input, const Format& outputFormat);
     
     // changes filename extensions to the newFormat
     std::string changeExtension(std::string fileName, const Format& newFormat);
