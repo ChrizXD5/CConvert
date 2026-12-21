@@ -1,6 +1,8 @@
 #include "MainFrame.hpp"
 #include "Converter.hpp"
 #include <thread>
+#include <vector>
+#include <stdexcept>
 
 #ifdef DEBUG
     #include <iostream>
@@ -32,12 +34,18 @@ MainFrame::MainFrame(const wxString& title)
     convertButton->Bind(wxEVT_BUTTON, &MainFrame::OnConvert, this);
 
     // Progress bar
-    wxGauge* progressGauge = new wxGauge(this, wxID_ANY, 100);
-    progressGauge->SetValue(30);
+    progressGauge = new wxGauge(this, wxID_ANY, 100);
+
+    // Media type
+    wxArrayString mediaTypeChoices;
+    mediaTypeChoices.Add("Video");
+    mediaTypeChoices.Add("Audio");
+    mediaTypeChoices.Add("Image");
+    wxChoice* mediaTypeChoice = new wxChoice(this, wxID_ANY, wxDefaultPosition, wxSize(100, 30), mediaTypeChoices);
+    mediaTypeChoice->Bind(wxEVT_CHOICE, &MainFrame::OnMediaTypeChoice, this);
 
     // Format selection choice
-    wxArrayString choices = getFormats(Format::AUDIO);
-    wxChoice* formatChoice = new wxChoice(this, wxID_ANY, wxDefaultPosition, wxSize(100, 30), choices);
+    formatChoice = new wxChoice(this, wxID_ANY, wxDefaultPosition, wxSize(100, 30));
     formatChoice->Bind(wxEVT_CHOICE, &MainFrame::OnFormatChoice, this);
 
     wxBoxSizer* bottomSizer = new wxBoxSizer(wxHORIZONTAL);
@@ -48,11 +56,41 @@ MainFrame::MainFrame(const wxString& title)
     wxBoxSizer* sizer = new wxBoxSizer(wxVERTICAL);
     wxSizerFlags flags = wxSizerFlags().Center().Border(wxALL, 30).Proportion(0);
     sizer->Add(progressGauge, flags);
+    sizer->Add(mediaTypeChoice, flags);
     sizer->Add(formatChoice, flags);
     sizer->Add(bottomSizer, wxSizerFlags().Expand());
 
     SetSizerAndFit(sizer);
     CreateStatusBar();
+}
+
+void MainFrame::OnMediaTypeChoice(wxCommandEvent& event) {
+    std::string text = event.GetString().ToStdString();
+    int mediaType;
+    switch (text[0])
+    {
+        case 'V':
+        mediaType = Format::VIDEO;
+        break;
+
+        case 'A':
+        mediaType = Format::AUDIO;
+        break;
+
+        case 'I':
+        mediaType = Format::IMAGE;
+        break;
+
+        default:
+        throw std::invalid_argument("Unknown media type selected");
+        break;
+    }
+
+    // updates available formats
+    formatChoice->Set(getFormats(mediaType));
+    newFormat = Format();
+
+    return;
 }
 
 // When a format is select the newFormat variable is
@@ -88,19 +126,24 @@ void MainFrame::OnConvert(wxCommandEvent& event) {
 
     SetStatusText("Converting " + std::to_string(filesToProcess.size()) + " file(s) to " + newFormat.getExtension());
 
+    progressGauge->SetValue(0);
     openFileButton->Disable();
     convertButton->Disable();
+
+    int totalFiles = filesToProcess.size();
+    int totalProcessed = 0;
 
     // runs on the GUI thread when the work is done
     auto onDone = [this]() {
         openFileButton->Enable();
         convertButton->Enable();
         SetStatusText("Done");
+        progressGauge->SetValue(100);
     };
 
     // runs on the worker thread
     auto doWork = [this]() {
-        std::this_thread::sleep_for(std::chrono::seconds(3));
+
         while (!filesToProcess.empty())
         {
             Converter::convert(filesToProcess.front(), newFormat);
